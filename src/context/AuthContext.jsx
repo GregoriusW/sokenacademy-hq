@@ -20,11 +20,11 @@ export const ROLE_LABELS = {
 
 // Which modules each role can access
 export const ROLE_PERMISSIONS = {
-  admin_ho:  ['overview','recruitment','learning','weekly','students','alumni','events','kpi'],
-  soken_qa:  ['overview','learning','weekly','students','kpi'],
-  sensei:    ['learning','weekly','students'],
-  at:        ['learning','students'],
-  bbm:       ['recruitment'],
+  admin_ho:  ['overview','recruitment','learning','weekly','students','alumni','events','kpi','profile'],
+  soken_qa:  ['overview','learning','weekly','students','kpi','profile'],
+  sensei:    ['learning','weekly','students','profile'],
+  at:        ['learning','students','profile'],
+  bbm:       ['recruitment','profile'],
 }
 
 // ── Context ──────────────────────────────────────────────────────────────────

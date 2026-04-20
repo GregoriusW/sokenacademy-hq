@@ -5,11 +5,14 @@
 import { Card, CardHeader, StatCard, Badge, Button,
   ProgressBar, Table, EmptyState, C, scoreColor, scoreBadge } from '../components/UI'
 import { useStudents, useJournals, submitJournal,
-  useWeeklyReports, useAlumni, updateAlumniStatus, useEvents } from '../hooks/useData'
+  useWeeklyReports, useAlumni, updateAlumniStatus, useEvents, useOverviewStats, useAttendance } from '../hooks/useData'
+import { useBatch } from '../context/BatchContext'
 import { useState } from 'react'
 
 // ── DASHBOARD OVERVIEW ────────────────────────────────────────────────────────
 export function DashboardPage() {
+  const { selectedBatchId, selectedBatch } = useBatch()
+  const { data: stats, loading } = useOverviewStats(selectedBatchId)
   return (
     <div>
       <div style={{ marginBottom:24 }}>
@@ -59,6 +62,11 @@ export function DashboardPage() {
 
 // ── LEARNING ─────────────────────────────────────────────────────────────────
 export function LearningPage() {
+  const { selectedBatchId, selectedBatch } = useBatch()
+  const { data: students, loading: studentsLoading } = useStudents(selectedBatchId)
+  const { data: attendance, loading: attendanceLoading } = useAttendance(selectedBatchId, new Date().toISOString().split('T')[0])
+  if (!selectedBatch) return <div>Please select a batch</div>
+
   const SCHEDULE = [
     { time:'08:30–08:55', session:'朝礼',    topic:'Drill 第12課 + Review',  status:'done'    },
     { time:'09:00–10:55', session:'文法',    topic:'V-ませんか、V-ましょう',  status:'done'    },
@@ -68,15 +76,19 @@ export function LearningPage() {
     { time:'15:00–15:55', session:'Activity','topic':'Simulasi 飲み会 planning','status':'pending'},
   ]
   const STATUS_CFG = { done:{ badge:'green',label:'✓ Selesai' }, active:{ badge:'blue',label:'🔵 Berlangsung' }, pending:{ badge:'gray',label:'Menunggu' } }
+
+  const presentCount = attendance?.filter(a => a.status === 'hadir').length || 0
+  const totalStudents = students?.length || 0
+
   return (
     <div>
       <div style={{ marginBottom:24 }}>
         <h1 style={{ fontSize:22, fontWeight:700, marginBottom:4 }}>🎌 Pelaksanaan Pembelajaran</h1>
-        <p style={{ fontSize:13, color:'var(--text2)' }}>Batch 7 — Hari ke-14 · 第12課: Ajakan & Jadwal</p>
+        <p style={{ fontSize:13, color:'var(--text2)' }}>{selectedBatch.name} — Hari ke-{Math.floor((new Date() - new Date(selectedBatch.start_date)) / (1000 * 60 * 60 * 24)) + 1} · 第12課: Ajakan & Jadwal</p>
       </div>
       <div className="stagger" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:14, marginBottom:24 }}>
-        <StatCard label="Hari Berjalan"   value="14/22" accent="gold"   icon="📅" change="63.6% selesai" />
-        <StatCard label="Hadir Hari Ini"  value="18/20" accent="green"  icon="✅" change="2 izin sakit"  />
+        <StatCard label="Hari Berjalan"   value={`${Math.floor((new Date() - new Date(selectedBatch.start_date)) / (1000 * 60 * 60 * 24)) + 1}/${Math.floor((new Date(selectedBatch.end_date || selectedBatch.start_date) - new Date(selectedBatch.start_date)) / (1000 * 60 * 60 * 24)) + 1}`} accent="gold"   icon="📅" change="63.6% selesai" />
+        <StatCard label="Hadir Hari Ini"  value={`${presentCount}/${totalStudents}`} accent="green"  icon="✅" change={`${totalStudents - presentCount} izin sakit`}  />
         <StatCard label="Pelajaran"       value="第12課" accent="blue"   icon="📖" change="Ajakan & Jadwal"/>
         <StatCard label="Can-Do Rate"     value="78%"   accent="purple" icon="🎯" change="▲ rata-rata" changeType="up"/>
       </div>
@@ -99,7 +111,11 @@ export function LearningPage() {
 
 // ── WEEKLY REPORTS ────────────────────────────────────────────────────────────
 export function WeeklyReportsPage() {
+  const { selectedBatchId, selectedBatch } = useBatch()
+  const { data: reports, loading } = useWeeklyReports(selectedBatchId)
   const [week, setWeek] = useState(1)
+  if (!selectedBatch) return <div>Please select a batch</div>
+
   const DUMMY = [
     { id:1, name:'Wulandari S.', hadir:'7/7', grammar:90, listening:92, speaking:88, reading:94, tugas:95, avg:91.8, status:'excellent' },
     { id:2, name:'Reza F.',      hadir:'7/7', grammar:82, listening:78, speaking:80, reading:85, tugas:88, avg:82.6, status:'good'      },
@@ -109,11 +125,12 @@ export function WeeklyReportsPage() {
   ]
   const STATUS_LABEL = { excellent:'Baik Sekali', good:'Baik', watch:'Perhatian', remedial:'Remedial' }
   const STATUS_BADGE = { excellent:'green', good:'blue', watch:'gold', remedial:'red' }
+
   return (
     <div>
       <div style={{ marginBottom:24 }}>
         <h1 style={{ fontSize:22, fontWeight:700, marginBottom:4 }}>📊 Laporan Mingguan</h1>
-        <p style={{ fontSize:13, color:'var(--text2)' }}>Batch 7 · Sensei: Rika Hasegawa</p>
+        <p style={{ fontSize:13, color:'var(--text2)' }}>{selectedBatch.name} · Sensei: Rika Hasegawa</p>
       </div>
       <div style={{ display:'flex', gap:4, marginBottom:20, background:'var(--surface2)', padding:4, borderRadius:8, width:'fit-content' }}>
         {[1,2,3,4].map(w=>(
@@ -160,6 +177,9 @@ export function WeeklyReportsPage() {
 
 // ── STUDENTS ─────────────────────────────────────────────────────────────────
 export function StudentsPage() {
+  const { selectedBatch } = useBatch()
+  if (!selectedBatch) return <div>Please select a batch</div>
+
   const DUMMY = [
     { id:1,name:'Wulandari S.',  batch:'Batch 7', grammar:90, listening:92, speaking:88, reading:94, avg:91.8, status:'excellent', disc:[] },
     { id:2,name:'Reza F.',       batch:'Batch 7', grammar:82, listening:78, speaking:80, reading:85, avg:82.6, status:'good',      disc:[] },
@@ -171,11 +191,12 @@ export function StudentsPage() {
   const STATUS_BADGE = { excellent:'green', good:'blue', watch:'gold', remedial:'red' }
   const STATUS_LABEL = { excellent:'Baik Sekali', good:'Baik', watch:'Perhatian', remedial:'Remedial' }
   const COLORS = ['#F5A623','#4A9EFF','#E53935','#FB7185','#A78BFA','#00C896']
+
   return (
     <div>
       <div style={{ marginBottom:24 }}>
         <h1 style={{ fontSize:22, fontWeight:700, marginBottom:4 }}>👤 Profil & Database Siswa</h1>
-        <p style={{ fontSize:13, color:'var(--text2)' }}>Batch 7 — 20 siswa · Nilai & catatan disiplin</p>
+        <p style={{ fontSize:13, color:'var(--text2)' }}>{selectedBatch.name} — 20 siswa · Nilai & catatan disiplin</p>
       </div>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))', gap:14 }}>
         {DUMMY.map((s,i) => (

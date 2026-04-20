@@ -97,8 +97,7 @@ export default function LoginPage() {
           marginTop:24, padding:'14px', background:'var(--surface2)',
           borderRadius:'var(--radius-sm)', border:'1px solid var(--border)',
         }}>
-          <div style={{ fontSize:10, textTransform:'uppercase', letterSpacing:'.1em',
-            color:'var(--text3)', marginBottom:8, fontWeight:600 }}>
+          <div style={{ fontSize:10, textTransform:'uppercase', letterSpacing:'0.1em' }}>
             Role yang tersedia
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'4px 12px' }}>

@@ -25,13 +25,14 @@ export function useQuery(queryFn, deps = []) {
 }
 
 // ── Dashboard overview stats ─────────────────────────────────────────────────
-export function useOverviewStats() {
+export function useOverviewStats(batchId) {
   return useQuery(async () => {
+    if (!batchId) return { leads: 0, students: 0, alumni: 0, alerts: 0 }
     const [leads, students, alumni, alerts] = await Promise.all([
-      supabase.from('leads').select('id', { count: 'exact', head: true }).eq('batch_id', getCurrentBatchId()),
-      supabase.from('students').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      supabase.from('leads').select('id', { count: 'exact', head: true }).eq('batch_id', batchId),
+      supabase.from('students').select('id', { count: 'exact', head: true }).eq('batch_id', batchId).eq('status', 'active'),
       supabase.from('alumni').select('id', { count: 'exact', head: true }).eq('placement_status', 'placed'),
-      supabase.from('students').select('id', { count: 'exact', head: true }).lt('avg_score', 60),
+      supabase.from('students').select('id', { count: 'exact', head: true }).eq('batch_id', batchId).lt('avg_score', 60),
     ])
     return {
       leads:   leads.count ?? 0,
@@ -39,7 +40,7 @@ export function useOverviewStats() {
       alumni:   alumni.count ?? 0,
       alerts:   alerts.count ?? 0,
     }
-  })
+  }, [batchId])
 }
 
 // ── Recruitment leads ────────────────────────────────────────────────────────

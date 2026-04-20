@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useBatch } from '../context/BatchContext'
 import { C } from './UI'
 
 const NAV = [
@@ -16,10 +17,12 @@ const NAV = [
   ]},
   { group: 'Dokumentasi',    items: [{ to:'/events', icon:'📷', label:'Event Documentation', module:'events' }] },
   { group: 'Monitoring',     items: [{ to:'/kpi',    icon:'🎯', label:'KPI per Role',         module:'kpi'    }] },
+  { group: 'Account',        items: [{ to:'/profile', icon:'👤', label:'Profile',             module:'profile' }] },
 ]
 
 export function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { batches, selectedBatch, setSelectedBatchId, loading: batchLoading } = useBatch()
   const { profile, signOut, ROLE_LABELS, can } = useAuth()
   const location = useLocation()
 
@@ -71,7 +74,7 @@ export function Layout({ children }) {
             if (!visibleItems.length) return null
             return (
               <div key={group.group}>
-                <div style={{ fontSize:9, letterSpacing:'.14em', textTransform:'uppercase',
+                <div style={{ fontSize:9, letterSpacing:'0.14em', textTransform:'uppercase',
                   color:'var(--text3)', padding:'8px 8px 5px', marginTop:8 }}>
                   {group.group}
                 </div>
@@ -151,14 +154,41 @@ export function Layout({ children }) {
             Dashboard <span style={{ color:'var(--text)', fontWeight:600 }}>/ {pageLabel}</span>
           </div>
 
-          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <div style={{
-              background:'var(--surface2)', border:'1px solid var(--border2)',
-              color:'var(--text2)', fontSize:11, padding:'5px 12px',
-              borderRadius:99, fontFamily:'var(--mono)',
-            }}>
-              <span style={{ color:C.green, marginRight:4 }}>●</span>Batch 7 · Hari ke-14
-            </div>
+          <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+            {batchLoading ? (
+              <div style={{ background:'var(--surface2)', border:'1px solid var(--border2)',
+                color:'var(--text2)', fontSize:11, padding:'5px 12px',
+                borderRadius:99, fontFamily:'var(--mono)' }}>
+                Loading batches...
+              </div>
+            ) : selectedBatch ? (
+              <div style={{ background:'var(--surface2)', border:'1px solid var(--border2)',
+                color:'var(--text2)', fontSize:11, padding:'5px 12px',
+                borderRadius:99, fontFamily:'var(--mono)' }}>
+                <span style={{ color:C.green, marginRight:4 }}>●</span>{selectedBatch.name} · Day {Math.floor((new Date() - new Date(selectedBatch.start_date)) / (1000 * 60 * 60 * 24)) + 1}
+              </div>
+            ) : (
+              <div style={{ background:'var(--surface2)', border:'1px solid var(--border2)',
+                color:'var(--text2)', fontSize:11, padding:'5px 12px',
+                borderRadius:99, fontFamily:'var(--mono)' }}>
+                No batch selected
+              </div>
+            )}
+            {batches.length > 1 && (
+              <select
+                value={selectedBatch?.id || ''}
+                onChange={e => setSelectedBatchId(e.target.value)}
+                style={{
+                  background:'var(--surface2)', border:'1px solid var(--border2)',
+                  color:'var(--text2)', fontSize:11, padding:'5px 8px',
+                  borderRadius:6, fontFamily:'var(--font)', cursor:'pointer'
+                }}
+              >
+                {batches.map(b => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            )}
           </div>
         </header>
 

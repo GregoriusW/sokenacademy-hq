@@ -4,3 +4,6 @@ dist
 .env.local
 .DS_Store
 *.log
+SETUP_GUIDE.md
+mcp-server
+.continue

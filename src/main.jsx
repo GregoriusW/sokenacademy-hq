@@ -2,10 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { BatchProvider } from './context/BatchContext'
 import { Layout } from './components/Layout'
 import { LoadingScreen } from './components/UI'
 import LoginPage    from './pages/LoginPage'
 import RecruitmentPage from './pages/RecruitmentPage'
+import ProfilePage from './pages/ProfilePage'
 import {
   DashboardPage, LearningPage, WeeklyReportsPage,
   StudentsPage, AlumniPage, EventsPage, KPIPage,
@@ -42,13 +44,17 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
+        <BatchProvider>
+          <Routes>
           <Route path="/"       element={<RootRedirect />} />
           <Route path="/login"  element={<LoginPage />} />
 
           {/* Protected pages — all wrapped in Layout */}
           <Route path="/dashboard" element={
             <Protected module="overview"><Layout><DashboardPage /></Layout></Protected>
+          }/>
+          <Route path="/profile" element={
+            <Protected module="profile"><Layout><ProfilePage /></Layout></Protected>
           }/>
           <Route path="/recruitment" element={
             <Protected module="recruitment"><Layout><RecruitmentPage /></Layout></Protected>
@@ -81,6 +87,7 @@ function App() {
             </div>
           }/>
         </Routes>
+        </BatchProvider>
       </AuthProvider>
     </BrowserRouter>
   )
